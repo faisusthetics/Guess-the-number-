@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Guess The Number Game</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background-color: #0d47a1; /* Blue background */
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    color: white;
+    user-select: none;
+  }
+
+  #game-container {
+    position: relative;
+    z-index: 10;
+    max-width: 400px;
+    margin: 80px auto 0 auto;
+    padding: 20px;
+    background: rgba(255 255 255 / 0.1);
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+
+  h1 {
+    margin-bottom: 10px;
+  }
+
+  input[type=number] {
+    width: 60%;
+    padding: 10px;
+    font-size: 1.2rem;
+    border-radius: 6px;
+    border: none;
+    outline: none;
+    margin-right: 10px;
+  }
+
+  button {
+    background-color: white;
+    border: none;
+    border-radius: 8px;
+    color: #0d47a1;
+    font-weight: bold;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background-color 0.3s ease;
+  }
+
+  button:hover {
+    background-color: #e0e0e0;
+  }
+
+  #message {
+    margin-top: 20px;
+    min-height: 60px;
+    white-space: pre-wrap;
+  }
+
+  /* Container for emoji animation */
+  #emoji-background {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .emoji {
+    position: absolute;
+    font-size: 24px;
+    will-change: transform;
+    user-select: none;
+    opacity: 0.8;
+  }
+</style>
+</head>
+<body>
+
+<div id="emoji-background"></div>
+
+<div id="game-container">
+  <h1>Guess The Number</h1>
+  <p>Guess a number between 1 and 100</p>
+  <input type="number" id="guess-input" min="1" max="100" />
+  <button id="guess-btn">Guess</button>
+  <div id="message"></div>
+</div>
+
+<script>
+  const guessBtn = document.getElementById('guess-btn');
+  const guessInput = document.getElementById('guess-input');
+  const message = document.getElementById('message');
+  const emojiBackground = document.getElementById('emoji-background');
+
+  const maxNumber = 100;
+  const secretNumber = Math.floor(Math.random() * maxNumber) + 1;
+
+  // Emojis to use in background
+  const emojis = ['🚀', '😭', '👽', '🥲'];
+  const rocketEmoji = '🚀';
+
+  // Create emojis in the background
+  const emojiElements = [];
+  const totalEmojis = 30;
+
+  // To store each emoji's position and velocity for movement
+  const emojiData = [];
+
+  for(let i = 0; i < totalEmojis; i++) {
+    const span = document.createElement('span');
+    span.classList.add('emoji');
+
+    // Randomly pick an emoji
+    let emojiChar;
+    // Make some % rockets and others from the other emoji set
+    if (Math.random() < 0.4) {
+      emojiChar = rocketEmoji;
+    } else {
+      emojiChar = emojis[Math.floor(Math.random() * emojis.length)];
+    }
+
+    span.textContent = emojiChar;
+
+    // Random starting position inside the window
+    const startX = Math.random() * window.innerWidth;
+    const startY = Math.random() * window.innerHeight;
+
+    span.style.left = startX + 'px';
+    span.style.top = startY + 'px';
+
+    emojiBackground.appendChild(span);
+
+    // Velocity: rockets move faster and randomly, others wander slowly
+    let vx, vy;
+    if(emojiChar === rocketEmoji) {
+      vx = (Math.random() - 0.5) * 2 + (Math.random() < 0.5 ? 1.5 : -1.5);
+      vy = (Math.random() - 0.5) * 2 + (Math.random() < 0.5 ? 1.5 : -1.5);
+    } else {
+      vx = (Math.random() - 0.5) * 0.5;
+      vy = (Math.random() - 0.5) * 0.5;
+    }
+
+    emojiData.push({
+      element: span,
+      x: startX,
+      y: startY,
+      vx,
+      vy,
+      size: 24 + Math.random() * 16
+    });
+
+    span.style.fontSize = emojiData[i].size + 'px';
+  }
+
+  // Animate emojis wandering/flying around
+  function animateEmojis() {
+    for (const e of emojiData) {
+      e.x += e.vx;
+      e.y += e.vy;
+
+      // Bounce off edges
+      if(e.x < 0) {
+        e.x = 0;
+        e.vx = -e.vx;
+      } else if (e.x > window.innerWidth - e.size) {
+        e.x = window.innerWidth - e.size;
+        e.vx = -e.vx;
+      }
+
+      if(e.y < 0) {
+        e.y = 0;
+        e.vy = -e.vy;
+      } else if (e.y > window.innerHeight - e.size) {
+        e.y = window.innerHeight - e.size;
+        e.vy = -e.vy;
+      }
+
+      e.element.style.transform = `translate(${e.x}px, ${e.y}px)`;
+    }
+    requestAnimationFrame(animateEmojis);
+  }
+
+  animateEmojis();
+
+  guessBtn.addEventListener('click', () => {
+    const guess = Number(guessInput.value);
+
+    if (!guess || guess < 1 || guess > maxNumber) {
+      message.textContent = `Please enter a number between 1 and ${maxNumber}`;
+      return;
+    }
+
+    if (guess === secretNumber) {
+      message.textContent = 
+`Acha ye koi teer to nhi maar liya Tum ne Lekin wah yaar! 
+Acha yaar mein na us time pr thora off tha or isi chakkar mein Tum se Ulta bolny lag gya, I know I was at wrong and I shouldn't have done that, so I am very sorry, but see if there is anything that irritated you or made you feel uncomfortable, I am really sorry about that.
+Please give it a though 
+Your friendly cousin 
+Faisal`;
+      guessInput.disabled = true;
+      guessBtn.disabled = true;
+    } else if (guess < secretNumber) {
+      message.textContent = 'Too low! Try a higher number.';
+    } else {
+      message.textContent = 'Too high! Try a lower number.';
+    }
+
+    guessInput.value = '';
+    guessInput.focus();
+  });
+
+  // Optional: press Enter to guess
+  guessInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      guessBtn.click();
+    }
+  });
+</script>
+
+</body>
+</html>
